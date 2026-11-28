@@ -46,10 +46,6 @@ La sección `[Calendario]` establece el período que se generará. Puede configu
 Periodo = 2027
 ```
 
-- `2027`: Un año completo.
-- `10/08/2027 - 12/08/2027`: Periodo de fecha A a B.
-- `2027 - 2030`: Periodo completo.
-
 Consultá el archivo `Instrucciones.ini` de ejemplo para ver la sintaxis exacta de los rangos admitidos.
 
 ### Eventos
@@ -63,9 +59,9 @@ Los eventos se escriben entre corchetes: primero la fecha y luego el nombre del 
 [10/08/2027 - 12/08/2027][Evento de varios días]
 ```
 
-- `[dd/mm/yyyy][Evento]`: Evento de una fecha específica.
-- `[dd/mm][Evento]`: Evento recurrente cada año.
-- `[fecha inicial - fecha final][Evento]`: Evento que abarca un intervalo de fechas.
+- `[dd/mm/yyyy][Evento]`: evento de una fecha específica.
+- `[dd/mm][Evento]`: evento recurrente cada año.
+- `[fecha inicial - fecha final][Evento]`: evento que abarca un intervalo de fechas.
 
 ### Categorías
 
@@ -97,8 +93,6 @@ Las líneas que comienzan con `#` son comentarios y no se procesan como eventos.
 # Este es un comentario
 ```
 
-Los feriados se pueden definir como eventos comunes dentro de una categoría, por ejemplo, `[Feriados]`.
-
 ## Personalización con CSS
 
 La apariencia del calendario se controla mediante archivos CSS externos. Podés seleccionar una hoja de estilo disponible o crear una nueva.
@@ -113,6 +107,12 @@ El repositorio incluye archivos INI de ejemplo. También se agregará un PDF que
 
 Calendar Builder v1.0 es la primera versión funcional. El proyecto continuará mejorándose y ampliándose con el tiempo, incluyendo nuevas hojas de estilo CSS.
 
+# Desarrollo asistido por IA
+
+Este proyecto fue desarrollado con asistencia de inteligencia artificial.
+
+Las decisiones sobre el funcionamiento, la estructura y las características del proyecto fueron definidas durante el proceso de desarrollo, con revisión y validación de los resultados.
+
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo `LICENSE` para conocer sus términos.
+Este proyecto se distribuye bajo la licencia [MIT](LICENSE).
