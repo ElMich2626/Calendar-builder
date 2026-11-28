@@ -1,0 +1,395 @@
+/*
+===============================================================================
+CALENDAR BUILDER — CSS DE EJEMPLO Y PLANTILLA
+===============================================================================
+Basado en Calendar Builder.css y Calendar Builder - Especificaciones v0.10.md.
+
+Plantilla para el diseño mensual: siete columnas, seis filas, un mes por página
+A4 horizontal al imprimir. El CSS modifica la presentación, no procesa los INI.
+
+Uso recomendado:
+1. Guardá una copia con el nombre de tu nuevo diseño.
+2. Cambiá primero los colores de la paleta de la sección 01.
+3. Ajustá tamaños, espacios y tipografía en las secciones correspondientes.
+4. Confirmá que las clases coincidan con el HTML que genera Calendar Builder.
+===============================================================================
+*/
+
+
+/* ============================================================================
+   01. PALETA DE COLORES
+   ============================================================================
+   Modificá estos valores para cambiar el aspecto general desde un solo lugar.
+   - primary: títulos y acentos principales.
+   - primary-light: tonos suaves relacionados con el color principal.
+   - text / text-muted: texto principal y texto secundario.
+   - page / calendar / day: fondos de aplicación, hoja y celdas.
+   - event: fondo de los eventos.
+   - border / border-light: líneas de cuadrícula y divisiones.
+   - event-border: acento lateral de cada evento.
+   ============================================================================ */
+
+:root {
+  /* Colores principales */
+  --color-primary: #3b6478;          /* Títulos y acentos */
+  --color-primary-light: #e8f0f3;    /* Variante clara */
+
+  /* Colores de texto */
+  --color-text: #4f5960;             /* Texto general */
+  --color-text-muted: #78838a;        /* Fechas y detalles secundarios */
+  --color-text-event: #4c555b;        /* Texto de los eventos */
+
+  /* Fondos */
+  --color-page: #eeeeee;              /* Fondo de la aplicación en pantalla */
+  --color-calendar: #ffffff;          /* Fondo de la hoja mensual */
+  --color-day: #ffffff;               /* Fondo de cada celda */
+  --color-event: #f1f4f5;             /* Fondo de los bloques de eventos */
+
+  /* Bordes */
+  --color-border: #c7cfd3;            /* Líneas de la cuadrícula */
+  --color-border-light: #dce1e4;       /* Divisiones suaves */
+  --color-event-border: #8299a4;       /* Acento lateral de los eventos */
+
+  /* Tipografía */
+  --font-family: Arial, Helvetica, sans-serif;
+}
+
+
+/* ============================================================================
+   02. CONFIGURACIÓN GENERAL
+   ============================================================================ */
+
+:root {
+  color-scheme: light;                 /* Mantiene una apariencia clara */
+  font-family: var(--font-family);    /* Tipografía de toda la página */
+  color: var(--color-text);           /* Color de texto predeterminado */
+  background: var(--color-page);      /* Fondo predeterminado */
+}
+
+/* El padding y los bordes se incluyen dentro del tamaño indicado. */
+* {
+  box-sizing: border-box;
+}
+
+
+/* ============================================================================
+   03. CONTENEDOR GENERAL
+   ============================================================================ */
+
+/* Contiene todos los meses del calendario generado. */
+.cb-calendar {
+  width: 100%;                        /* Usa el ancho disponible */
+  margin: 0 auto;                     /* Centra el calendario */
+}
+
+
+/* ============================================================================
+   04. HOJA MENSUAL
+   ============================================================================ */
+
+/* Cada mes se presenta como una hoja independiente. */
+.cb-month {
+  width: 100%;                        /* Ancho completo */
+  margin: 0 auto 2rem;                /* Separación entre meses en pantalla */
+  padding: 0;                          /* Sin relleno inicial */
+  background: var(--color-calendar);   /* Fondo de la hoja */
+  color: var(--color-text);            /* Texto del mes */
+  break-after: page;                   /* Salto de página después del mes */
+  page-break-after: always;            /* Compatibilidad con impresión */
+}
+
+/* Evita crear una página vacía después del último mes. */
+.cb-month:last-child {
+  break-after: auto;                   /* Desactiva el salto moderno */
+  page-break-after: auto;              /* Desactiva el salto antiguo */
+}
+
+
+/* ============================================================================
+   05. TÍTULO DEL MES
+   ============================================================================ */
+
+/* Encabezado con el nombre del mes y, si corresponde, el año. */
+.cb-month-title {
+  margin: 0 0 0.35rem;                 /* Espacio debajo del título */
+  padding: 0;                           /* Sin relleno */
+  color: var(--color-text-muted);       /* Color secundario */
+  font-size: 1.55rem;                   /* Tamaño en pantalla */
+  font-weight: 400;                     /* Peso normal */
+  line-height: 1.2;                     /* Altura de línea */
+}
+
+
+/* ============================================================================
+   06. CUADRÍCULA MENSUAL
+   ============================================================================ */
+
+/* Siete columnas por semana y seis filas para acomodar cualquier mes. */
+.cb-days {
+  display: grid;                        /* Usa CSS Grid */
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* Siete columnas */
+  grid-template-rows: repeat(6, minmax(0, 1fr));    /* Seis filas */
+  width: 100%;                           /* Ancho completo */
+  min-height: 68vh;                      /* Altura mínima en pantalla */
+  border-top: 1px solid var(--color-border);  /* Línea superior */
+  border-left: 1px solid var(--color-border); /* Línea izquierda */
+}
+
+
+/* ============================================================================
+   07. CELDAS DE LOS DÍAS
+   ============================================================================ */
+
+/* Cada celda representa un día o una posición de alineación del calendario. */
+.cb-day {
+  min-width: 0;                          /* Permite contraer la celda */
+  min-height: 0;                         /* Permite contraer la fila */
+  padding: 0.35rem;                      /* Espacio interior */
+  overflow: hidden;                      /* Evita que el contenido se desborde */
+  background: var(--color-day);          /* Fondo de la celda */
+  border-right: 1px solid var(--color-border);  /* Borde derecho */
+  border-bottom: 1px solid var(--color-border); /* Borde inferior */
+}
+
+
+/* ============================================================================
+   08. FECHA DEL DÍA
+   ============================================================================ */
+
+/* Número o fecha que aparece en la parte superior de cada celda. */
+.cb-date {
+  display: block;                        /* Ocupa una línea propia */
+  margin: 0;                             /* Sin margen */
+  color: var(--color-text-muted);        /* Color secundario */
+  font-size: 1.15rem;                    /* Tamaño en pantalla */
+  font-weight: 400;                      /* Peso normal */
+  line-height: 1.25;                     /* Altura de línea */
+}
+
+
+/* ============================================================================
+   09. LISTA DE EVENTOS DEL DÍA
+   ============================================================================ */
+
+/* Organiza los eventos en una columna debajo de la fecha. */
+.cb-day-events {
+  display: flex;                          /* Contenedor flexible */
+  flex-direction: column;                 /* Eventos apilados verticalmente */
+  gap: 0.2rem;                            /* Espacio entre eventos */
+  margin-top: 0.3rem;                     /* Separación respecto de la fecha */
+}
+
+
+/* ============================================================================
+   10. EVENTOS
+   ============================================================================
+   La especificación contempla categorías personalizadas. La hoja base define
+   la apariencia común. Las reglas por categoría son opcionales y dependen de
+   las clases o atributos que el HTML generado exponga.
+   ============================================================================ */
+
+/* Bloque visual de cada evento. */
+.cb-event {
+  display: flex;                          /* Acomoda el nombre y los indicadores */
+  flex-wrap: wrap;                        /* Permite que el contenido pase de línea */
+  align-items: baseline;                  /* Alinea el texto por su línea base */
+  gap: 0.25rem;                           /* Separación entre elementos */
+  padding: 0.2rem 0.3rem;                 /* Relleno interior */
+  border-left: 3px solid var(--color-event-border); /* Acento lateral */
+  background: var(--color-event);         /* Fondo del evento */
+  color: var(--color-text-event);         /* Texto del evento */
+  font-size: 0.75rem;                     /* Tamaño en pantalla */
+  line-height: 1.25;                       /* Altura de línea */
+  overflow-wrap: anywhere;                 /* Permite cortar nombres largos */
+}
+
+/* Nombre o descripción del evento. */
+.cb-event-name {
+  min-width: 0;                            /* Permite que el texto se ajuste */
+}
+
+/* Indicador de comienzo o final de un evento de varios días. */
+.cb-event-endpoint {
+  color: var(--color-text-muted);          /* Color secundario */
+  font-size: 0.68rem;                      /* Tamaño menor que el nombre */
+}
+
+
+/* ============================================================================
+   11. PRESENTACIÓN EN PANTALLA
+   ============================================================================
+   Estas reglas se aplican a la vista previa, no a la impresión.
+   ============================================================================ */
+
+@media screen {
+  /* Espacio exterior y fondo de la aplicación. */
+  body {
+    margin: 0;                             /* Elimina el margen predeterminado */
+    padding: 1.25rem;                      /* Separación del borde de la ventana */
+    background: var(--color-page);         /* Fondo de pantalla */
+  }
+
+  /* Ancho máximo de la aplicación. */
+  .cb-app {
+    max-width: 1100px;
+  }
+
+  /* Permite desplazamiento si la vista previa es más ancha que el panel. */
+  #cb-preview-panel {
+    overflow-x: auto;
+  }
+
+  /* Ancho máximo del calendario en pantalla. */
+  .cb-calendar {
+    max-width: 1100px;
+  }
+
+  /* Apariencia de la hoja mensual en pantalla. */
+  .cb-month {
+    min-height: 700px;                     /* Altura mínima */
+    padding: 1rem;                         /* Relleno de la hoja */
+    box-shadow: 0 1px 5px #0002;           /* Sombra suave */
+  }
+
+  /* Altura mínima de la cuadrícula en pantalla. */
+  .cb-days {
+    min-height: 600px;
+  }
+}
+
+
+/* ============================================================================
+   12. CONFIGURACIÓN DE PÁGINA
+   ============================================================================
+   Formato de referencia: A4 horizontal, un mes por hoja.
+   ============================================================================ */
+
+@page {
+  size: A4 landscape;                      /* A4 apaisado */
+  margin: 10mm;                            /* Margen de impresión */
+}
+
+
+/* ============================================================================
+   13. IMPRESIÓN / GUARDAR COMO PDF
+   ============================================================================ */
+
+@media print {
+  /* Fondo y dimensiones generales del documento impreso. */
+  html,
+  body {
+    width: 100%;                            /* Ancho completo */
+    margin: 0 !important;                   /* Quita márgenes de pantalla */
+    padding: 0 !important;                  /* Quita rellenos de pantalla */
+    background: var(--color-calendar) !important; /* Fondo de impresión */
+    color: var(--color-text) !important;    /* Color del texto */
+    print-color-adjust: exact;              /* Intenta conservar colores */
+    -webkit-print-color-adjust: exact;      /* Compatibilidad con Chromium */
+  }
+
+  /* Quita restricciones de ancho y desbordamiento de los contenedores. */
+  .cb-app,
+  #cb-preview-panel,
+  #cb-calendar-output,
+  .cb-calendar {
+    width: 100% !important;                 /* Ancho de página */
+    max-width: none !important;             /* Sin límite de pantalla */
+    margin: 0 !important;                  /* Sin margen */
+    padding: 0 !important;                 /* Sin relleno */
+    overflow: visible !important;           /* Permite imprimir el contenido */
+  }
+
+  /* Cada mes ocupa una página impresa. */
+  .cb-month {
+    display: flex;                          /* Organiza título y días */
+    flex-direction: column;                 /* Título arriba, cuadrícula abajo */
+    width: 100%;                            /* Ancho de página */
+    height: 190mm;                          /* Altura disponible de la hoja */
+    min-height: 0;                          /* Anula altura mínima de pantalla */
+    margin: 0 !important;                   /* Sin separación entre hojas */
+    padding: 0 !important;                 /* Sin relleno extra */
+    box-shadow: none !important;            /* Quita sombra */
+    break-after: page;                      /* Salto después del mes */
+    page-break-after: always;               /* Compatibilidad */
+  }
+
+  /* Evita una hoja adicional al final. */
+  .cb-month:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  /* Título mensual en puntos de impresión. */
+  .cb-month-title {
+    flex: 0 0 auto;                         /* Conserva su altura */
+    margin: 0 0 3mm;                        /* Separación con la cuadrícula */
+    font-size: 19pt;                         /* Tamaño impreso */
+    line-height: 1.2;
+  }
+
+  /* La cuadrícula ocupa el espacio restante de la página. */
+  .cb-days {
+    flex: 1 1 auto;                         /* Se expande dentro de la hoja */
+    min-height: 0 !important;               /* Anula mínimo de pantalla */
+    height: auto;                            /* Altura flexible */
+    grid-template-rows: repeat(6, minmax(0, 1fr)); /* Seis filas iguales */
+    border-top: 0.25mm solid var(--color-border);  /* Borde superior fino */
+    border-left: 0.25mm solid var(--color-border); /* Borde izquierdo fino */
+  }
+
+  /* Espaciado de las celdas para impresión. */
+  .cb-day {
+    padding: 2mm;                            /* Relleno de celda */
+    border-right: 0.25mm solid var(--color-border);  /* Borde derecho */
+    border-bottom: 0.25mm solid var(--color-border); /* Borde inferior */
+    overflow: hidden;                         /* Evita desbordamientos */
+  }
+
+  /* Tamaño de la fecha en papel. */
+  .cb-date {
+    font-size: 12pt;
+  }
+
+  /* Separación entre fecha y eventos en papel. */
+  .cb-day-events {
+    gap: 1mm;
+    margin-top: 1.5mm;
+  }
+
+  /* Eventos compactos para aprovechar el espacio. */
+  .cb-event {
+    padding: 1mm 1.5mm;                      /* Relleno impreso */
+    border-left-width: 0.8mm;                 /* Grosor del acento */
+    font-size: 8pt;                           /* Tamaño impreso */
+    break-inside: avoid;                      /* Evita dividir el evento */
+    page-break-inside: avoid;                 /* Compatibilidad */
+  }
+
+  /* Indicador de inicio o final de rango en papel. */
+  .cb-event-endpoint {
+    font-size: 7pt;
+  }
+}
+
+
+/* ============================================================================
+   14. ESTILOS POR CATEGORÍA (OPCIONAL)
+   ============================================================================
+   La especificación indica que las categorías pueden diferenciarse visualmente.
+   Antes de activar estas reglas, verificá qué atributo o clase de categoría
+   incluye el HTML de tu versión. El selector data-category es solo un ejemplo.
+
+   Ejemplo, si el HTML realmente utiliza data-category:
+
+   .cb-event[data-category="Feriados"] {
+     background: #f8eeee;
+     border-left-color: #b86b6b;
+   }
+
+   .cb-event[data-category="Cumples"] {
+     background: #edf4e8;
+     border-left-color: #71945c;
+   }
+
+   No descomentes estos selectores sin comprobar el HTML generado.
+   ============================================================================ */
