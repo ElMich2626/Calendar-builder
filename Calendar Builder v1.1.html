@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Calendar Builder: generador de calendarios a partir de archivos INI.">
+  <title>Calendar Builder</title>
+  <style>
+    /* Interfaz de trabajo provisional. El calendario generado utiliza el CSS externo. */
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 2rem 1rem; }
+    .cb-app { width: min(1400px, 100%); margin: 0 auto; }
+    .cb-panel { border: 1px solid #8886; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .cb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    .cb-file-loaders {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem 1rem;
+      width: 100%;
+    }
+    .cb-file-loader {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    .cb-file-loader input[type="file"] {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .cb-ini-dropzone {
+      flex: 1 1 100%;
+      min-width: 0;
+      padding: 1rem;
+      border: 2px dashed #8888;
+      border-radius: 10px;
+      text-align: center;
+      transition: background-color .15s ease, border-color .15s ease;
+    }
+    .cb-ini-dropzone p { margin: .25rem 0 .6rem; }
+    .cb-ini-dropzone .cb-controls { justify-content: center; }
+    .cb-ini-dropzone.is-dragover {
+      border-color: #2563eb;
+      background: #2563eb12;
+    }
+    .cb-controls button, .cb-controls label {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 2.5rem; padding: .55rem .9rem; border: 1px solid #8888;
+      border-radius: 8px; cursor: pointer; font: inherit;
+    }
+    .cb-controls button { background: #2563eb; color: white; border-color: #2563eb; }
+    .cb-controls button:disabled { opacity: .5; cursor: not-allowed; }
+    input[type="file"] { max-width: 100%; }
+    .cb-status { padding: .8rem 1rem; border-radius: 8px; background: #8882; }
+    .cb-status[data-state="error"] { border-left: 4px solid #dc2626; }
+    .cb-status[data-state="success"] { border-left: 4px solid #16a34a; }
+    .cb-status[data-state="warning"] { border-left: 4px solid #d97706; }
+    .cb-warning-notice {
+      margin: 0 0 .75rem;
+      padding: .8rem 1rem;
+      border: 1px solid #d97706;
+      border-left: 4px solid #d97706;
+      border-radius: 8px;
+      background: #fef3c7;
+      color: #78350f;
+    }
+    .cb-warning-notice[hidden] { display: none !important; }
+    .cb-small { font-size: .9rem; opacity: .8; }
+    .cb-hidden { display: none !important; }
+    .cb-tabs { display: flex; gap: .5rem; margin-top: 1.5rem; border-bottom: 1px solid #8886; }
+    .cb-tabs button { padding: .7rem 1rem; border: 0; border-bottom: 3px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .cb-tabs button[aria-selected="true"] { border-bottom-color: #2563eb; font-weight: 700; }
+    .cb-tab-panel { padding-top: .5rem; }
+    #cb-calendar-output {
+      display: block;
+      width: 100%;
+      margin-top: .25rem;
+    }
+    #cb-calendar-output:empty { display: none; }
+    #cb-calendar-output iframe {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      border: 0;
+      background: #fff;
+    }
+    .cb-pagination {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: .65rem;
+      margin: .5rem 0;
+      padding: .5rem 0;
+    }
+    .cb-pagination #cb-page-prev { justify-self: start; }
+    .cb-pagination #cb-page-next { justify-self: end; }
+    .cb-page-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      white-space: nowrap;
+    }
+    .cb-pagination[hidden] { display: none !important; }
+    .cb-pagination button {
+      min-height: 2.25rem; padding: .4rem .8rem; border: 1px solid #8888;
+      border-radius: 7px; background: #2563eb; color: white; font: inherit; cursor: pointer;
+    }
+    .cb-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+    .cb-pagination input {
+      width: 4.5rem; min-height: 2.25rem; padding: .35rem;
+      border: 1px solid #8888; border-radius: 7px; font: inherit; text-align: center;
+    }
+    @media print {
+      #cb-pagination { display: none !important; }
+    }
+    #cb-log-content { margin: 1rem 0; padding: 1rem; border: 1px solid #8886; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .cb-empty { padding: 1rem; border: 1px dashed #8888; border-radius: 8px; }
+    @media print {
+      .cb-app > header, .cb-app > .cb-panel, .cb-tabs, #cb-status, #cb-warning-notice, #cb-log-panel { display: none !important; }
+      #cb-preview-panel { display: block !important; }
+      body { padding: 0; }
+      #cb-calendar-output { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="cb-app">
+    <header>
+      <h1>Calendar Builder</h1>
+    </header>
+
+    <section class="cb-panel" aria-labelledby="cb-load-title">
+      <h2 id="cb-load-title">Cargar proyecto</h2>
+      <p>Seleccioná o arrastrá los archivos <code>.ini</code> que necesita el calendario. Incluí <code>Instrucciones.ini</code> y los archivos INI externos que se importen desde él o desde sus archivos hijos. Podés agregarlos en varias tandas. El CSS se selecciona por separado y puede cambiarse en cualquier momento.</p>
+      <div class="cb-file-loaders">
+        <div id="cb-ini-dropzone" class="cb-ini-dropzone" aria-label="Zona para cargar archivos INI">
+          <p><strong>Arrastrá y soltá aquí los archivos INI</strong></p>
+          <p class="cb-small">También podés seleccionarlos manualmente.</p>
+          <div class="cb-controls">
+            <label for="cb-ini-files">Seleccionar archivos INI</label>
+            <input id="cb-ini-files" class="cb-hidden" type="file" accept=".ini" multiple>
+            <button id="cb-clear-ini-files" type="button">Limpiar archivos</button>
+          </div>
+        </div>
+        <div class="cb-controls cb-file-loader">
+          <label for="cb-css-file">Seleccionar archivo CSS</label>
+          <input id="cb-css-file" type="file" accept=".css,text/css">
+        </div>
+      </div>
+      <div id="cb-selected-css" class="cb-small" aria-live="polite">No hay ningún archivo CSS seleccionado.</div>
+      <div id="cb-selected-project" class="cb-small" aria-live="polite">No hay archivos INI cargados.</div>
+      <div class="cb-controls" style="margin-top:1rem">
+        <button id="cb-generate" type="button" disabled>Generar calendario</button>
+        <button id="cb-print" type="button" disabled>Imprimir / Guardar calendario</button>
+      </div>
+    </section>
+
+    <div id="cb-warning-notice" class="cb-warning-notice" role="status" aria-live="polite" hidden></div>
+
+    <div id="cb-status" class="cb-status" role="status" aria-live="polite" data-state="info">
+      Seleccioná o arrastrá los archivos INI del proyecto para comenzar.
+    </div>
+
+    <nav class="cb-tabs" role="tablist" aria-label="Vistas del proyecto">
+      <button id="cb-preview-tab" type="button" role="tab" aria-controls="cb-preview-panel" aria-selected="true">Vista previa</button>
+      <button id="cb-log-tab" type="button" role="tab" aria-controls="cb-log-panel" aria-selected="false">Log</button>
+    </nav>
+
+    <section id="cb-preview-panel" class="cb-tab-panel" role="tabpanel" aria-labelledby="cb-preview-tab">
+      <nav id="cb-pagination" class="cb-pagination" aria-label="Navegación de páginas" hidden>
+        <button id="cb-page-prev" type="button" disabled aria-label="Página anterior">Anterior</button>
+        <div class="cb-page-selector">
+          <label for="cb-page-number">Página</label>
+          <input id="cb-page-number" type="number" min="1" step="1" value="1" inputmode="numeric">
+          <span id="cb-page-total" aria-live="polite">/ 1</span>
+        </div>
+        <button id="cb-page-next" type="button" disabled aria-label="Página siguiente">Siguiente</button>
+      </nav>
+      <section id="cb-calendar-output" aria-label="Calendario generado"></section>
+    </section>
+
+    <section id="cb-log-panel" class="cb-tab-panel" role="tabpanel" aria-labelledby="cb-log-tab" hidden>
+      <pre id="cb-log-content" class="cb-empty">El registro aparecerá aquí cuando se ejecute el generador.</pre>
+    </section>
+  </main>
+
+  <script>
+  "use strict";
+
+  /*
+   * Calendar Builder
+   * Primera implementación del motor de lectura y generación.
+   *
+   * Sintaxis admitida:
+   *   [Calendario]
+   *   Periodo = aaaa
+   *   Periodo = aaaa - aaaa
+   *   Periodo = dd/mm/aaaa - dd/mm/aaaa
+   *   [Eventos]
+   *   [dd/mm/aaaa][Nombre]
+   *   [dd/mm - dd/mm][Nombre]
+   *   [Categoria]{
+   *     [dd/mm][Nombre]
+   *     [Archivo.ini]
+   *   }
+   *   # Comentarios
+   *
+   * Las fechas de los eventos sin año son recurrentes anuales.
+   * En los rangos, si el final es anterior al inicio y no hay años,
+   * se interpreta como un período que cruza al año siguiente.
+   */
+
+  (() => {
+    const iniFilesInput = document.getElementById("cb-ini-files");
+    const iniDropzone = document.getElementById("cb-ini-dropzone");
+    const clearIniFilesButton = document.getElementById("cb-clear-ini-files");
+    const cssFileInput = document.getElementById("cb-css-file");
+    const selectedCSS = document.getElementById("cb-selected-css");
+    const generateButton = document.getElementById("cb-generate");
+    const printButton = document.getElementById("cb-print");
+    const previewTab = document.getElementById("cb-preview-tab");
+    const logTab = document.getElementById("cb-log-tab");
+    const previewPanel = document.getElementById("cb-preview-panel");
+    const logPanel = document.getElementById("cb-log-panel");
+    const logContent = document.getElementById("cb-log-content");
+    const selectedProject = document.getElementById("cb-selected-project");
+    const statusBox = document.getElementById("cb-status");
+    const warningNotice = document.getElementById("cb-warning-notice");
+    const output = document.getElementById("cb-calendar-output");
+    const pagination = document.getElementById("cb-pagination");
+    const previousPageButton = document.getElementById("cb-page-prev");
+    const nextPageButton = document.getElementById("cb-page-next");
+    const pageNumberInput = document.getElementById("cb-page-number");
+    const pageTotal = document.getElementById("cb-page-total");
+    let previewFrame = null;
+
+    const state = {
+      files: new Map(),
+      mainFile: null,
+      period: null,
+      events: [],
+      log: [],
+      generated: false,
+      cssText: "",
+      cssFileName: "",
+      calendarHTML: "",
+      monthPages: [],
+      currentPage: 1
+    };
+
+    const MONTHS = [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    ];
+    // La semana empieza el lunes. El HTML solo aporta la información;
+    // la presentación (mayúsculas, columnas, visibilidad) depende del CSS.
+    const WEEKDAYS = [
+      "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"
+    ];
+    // Día de la semana ISO: 1 = lunes ... 7 = domingo.
+    function isoWeekday(date) {
+      return (date.getUTCDay() + 6) % 7 + 1;
+    }
+
+    function setStatus(message, kind = "info") {
+      statusBox.textContent = message;
+      statusBox.dataset.state = kind;
+    }
+
+    function log(level, message, file = "") {
+      const timestamp = new Date().toLocaleString("es-AR");
+      const prefix = file ? `[${file}] ` : "";
+      state.log.push(`${timestamp} | ${level.toUpperCase()} | ${prefix}${message}`);
+    }
+
+    function normalizePath(path) {
+      return String(path || "").replaceAll("\\", "/").replace(/^\.?\//, "").replace(/\/+/g, "");
+    }
+
+    function findFile(requestedName, fromPath = "") {
+      const requested = normalizePath(requestedName);
+      const baseDir = normalizePath(fromPath).split("/").slice(0, -1).join("/");
+      const relativeCandidate = normalizePath(baseDir ? `${baseDir}/${requested}` : requested);
+
+      if (state.files.has(relativeCandidate)) return state.files.get(relativeCandidate);
+      if (state.files.has(requested)) return state.files.get(requested);
+
+      const matches = [...state.files.entries()].filter(([path]) =>
+        path.toLowerCase() === requested.toLowerCase() ||
+        path.toLowerCase().endsWith(`/${requested.toLowerCase()}`)
+      );
+      if (matches.length === 1) return matches[0][1];
+      if (matches.length > 1) {
+        const sameFolder = matches.find(([path]) => path.toLowerCase() === relativeCandidate.toLowerCase());
+        if (sameFolder) return sameFolder[1];
+        log("warning", `La referencia "${requestedName}" coincide con varios archivos. Se omitió por ambigüedad.`, fromPath);
+        return null;
+      }
+
+      // En selección múltiple o drag-and-drop, algunos navegadores no entregan
+      // la ruta relativa. En ese caso se intenta resolver por nombre de archivo.
+      const requestedBaseName = requested.split("/").pop().toLowerCase();
+      const basenameMatches = [...state.files.entries()].filter(([path]) =>
+        path.split("/").pop().toLowerCase() === requestedBaseName
+      );
+      if (basenameMatches.length === 1) return basenameMatches[0][1];
+      if (basenameMatches.length > 1) {
+        log("warning", `La referencia "${requestedName}" coincide con varios archivos por nombre. Se omitió por ambigüedad.`, fromPath);
+      }
+      return null;
+    }
+
+    function parseDateToken(token) {
+      const match = String(token).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+      if (!match) return { error: `Formato de fecha inválido: "${token}". Usá dd/mm o dd/mm/aaaa.` };
+
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = match[3] ? Number(match[3]) : null;
+      const validationYear = year ?? 2000;
+      const date = new Date(Date.UTC(validationYear, month - 1, day));
+
+      if (
+        month < 1 || month > 12 || day < 1 ||
+        date.getUTCFullYear() !== validationYear ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+      ) {
+        return { error: `Fecha inexistente: "${token}".` };
+      }
+      return { day, month, year };
+    }
+
+    function parseEventDateRange(token) {
+      const parts = String(token).split(/\s+-\s+/);
+      if (parts.length > 2) return { error: `Rango de fechas inválido: "${token}".` };
+
+      const start = parseDateToken(parts[0]);
+      if (start.error) return start;
+      const end = parts.length === 2 ? parseDateToken(parts[1]) : start;
+      if (end.error) return end;
+
+      if ((start.year === null) !== (end.year === null)) {
+        return { error: `Las dos fechas del rango deben incluir año o no incluirlo: "${token}".` };
+      }
+
+      if (start.year !== null) {
+        const startDate = new Date(Date.UTC(start.year, start.month - 1, start.day));
+        const endDate = new Date(Date.UTC(end.year, end.month - 1, end.day));
+        if (endDate < startDate) return { error: `La fecha final es anterior a la inicial: "${token}".` };
+      } else {
+        const startValue = start.month * 100 + start.day;
+        const endValue = end.month * 100 + end.day;
+        // Los rangos anuales que cruzan diciembre/enero son válidos.
+        if (startValue === endValue && parts.length === 2) {
+          return { error: `El rango anual tiene la misma fecha de inicio y final: "${token}".` };
+        }
+      }
+
+      return {
+        start,
+        end,
+        recurring: start.year === null,
+        crossesYear: start.year === null &&
+          (end.month * 100 + end.day) < (start.month * 100 + start.day),
+        isRange: parts.length === 2
+      };
+    }
+
+    function isLeapYear(year) {
+      return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    }
+
+    function dateKey(year, month, day) {
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function parsePeriod(value) {
+      const normalized = String(value).trim();
+
+      // Un único año representa el año calendario completo.
+      const singleYear = normalized.match(/^(\d{4})$/);
+      if (singleYear) {
+        const year = Number(singleYear[1]);
+        return {
+          startDate: new Date(Date.UTC(year, 0, 1)),
+          endDate: new Date(Date.UTC(year, 11, 31))
+        };
+      }
+
+      // Dos años representan todos los años completos del intervalo.
+      const yearRange = normalized.match(/^(\d{4})\s+-\s+(\d{4})$/);
+      if (yearRange) {
+        const startYear = Number(yearRange[1]);
+        const endYear = Number(yearRange[2]);
+        if (endYear < startYear) {
+          return { error: "El año final del período es anterior al año inicial." };
+        }
+        return {
+          startDate: new Date(Date.UTC(startYear, 0, 1)),
+          endDate: new Date(Date.UTC(endYear, 11, 31))
+        };
+      }
+
+      // Fechas exactas de inicio y finalización.
+      const match = normalized.match(/^(.+?)\s+-\s+(.+)$/);
+      if (!match) {
+        return { error: "El período debe ser un año, un intervalo de años o dd/mm/aaaa - dd/mm/aaaa." };
+      }
+
+      const start = parseDateToken(match[1]);
+      const end = parseDateToken(match[2]);
+      if (start.error) return start;
+      if (end.error) return end;
+      if (start.year === null || end.year === null) {
+        return { error: "Las fechas exactas del período del calendario deben incluir el año." };
+      }
+
+      const startDate = new Date(Date.UTC(start.year, start.month - 1, start.day));
+      const endDate = new Date(Date.UTC(end.year, end.month - 1, end.day));
+      if (endDate < startDate) {
+        return { error: "La fecha final del período es anterior a la fecha inicial." };
+      }
+      return { startDate, endDate };
+    }
+
+    function stripComment(line) {
+      // Los comentarios comienzan con #. Los nombres de archivo/evento no deberían contener #.
+      const index = line.indexOf("#");
+      return index >= 0 ? line.slice(0, index).trim() : line.trim();
+    }
+
+    function parseMainConfig(text, fileName) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      let section = "";
+      let periodValue = null;
+      const eventLines = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const original = lines[i];
+        const line = stripComment(original);
+        if (!line) continue;
+
+        // Dentro de [Eventos], [archivo.ini] es una importación,
+        // no una sección nueva. Conservarla para el parser de eventos.
+        if (section === "eventos" && /^\[[^\]]+\.ini\]\s*$/i.test(line)) {
+          eventLines.push({ line, number: i + 1 });
+          continue;
+        }
+
+        const sectionMatch = line.match(/^\[([^\]]+)\]\s*$/);
+        if (sectionMatch) {
+          section = sectionMatch[1].trim().toLowerCase();
+          continue;
+        }
+
+        if (section === "calendario") {
+          const assignment = line.match(/^Periodo\s*=\s*(.+)$/i);
+          if (assignment) periodValue = assignment[1].trim();
+          else log("warning", `Parámetro no reconocido en la línea ${i + 1}: ${line}`, fileName);
+          continue;
+        }
+
+        if (section === "eventos") {
+          eventLines.push({ line, number: i + 1 });
+          continue;
+        }
+
+        log("warning", `Contenido fuera de una sección reconocida en la línea ${i + 1}: ${line}`, fileName);
+      }
+
+      if (!periodValue) return { error: "Falta [Calendario] o el parámetro Periodo." };
+      const period = parsePeriod(periodValue);
+      if (period.error) return { error: period.error };
+      return { period, eventLines };
+    }
+
+    function parseEventFile(text, filePath, inheritedCategory = null, importStack = []) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      const parsedEvents = [];
+      const stack = [...importStack, normalizePath(filePath)];
+      let categoryStack = [];
+      let inEventsSection = false;
+      let sawSection = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const line = stripComment(raw);
+        if (!line) continue;
+
+        const sectionMatch = line.match(/^\[([^\]]+)\]\s*$/);
+        if (sectionMatch) {
+          const sectionName = sectionMatch[1].trim().toLowerCase();
+          if (sectionName === "eventos") {
+            inEventsSection = true;
+            sawSection = true;
+            continue;
+          }
+          // En archivos secundarios, otras secciones no son sintaxis de eventos.
+          if (sawSection || sectionName === "calendario") {
+            inEventsSection = false;
+            continue;
+          }
+        }
+
+        // Los archivos hijo pueden contener eventos directamente sin [Eventos].
+        if (!sawSection) inEventsSection = true;
+        if (!inEventsSection) continue;
+
+        const categoryOpen = line.match(/^\[([^\]]+)\]\s*\{\s*$/);
+        if (categoryOpen) {
+          categoryStack.push(categoryOpen[1].trim());
+          continue;
+        }
+
+        if (line === "}") {
+          if (!categoryStack.length) {
+            log("warning", `Cierre de categoría sin apertura en línea ${i + 1}.`, filePath);
+          } else {
+            categoryStack.pop();
+          }
+          continue;
+        }
+
+        const importMatch = line.match(/^\[([^\]]+\.ini)\]\s*$/i);
+        if (importMatch) {
+          const childName = importMatch[1].trim();
+          const child = findFile(childName, filePath);
+          if (!child) {
+            log("warning", `No se encontró el archivo importado "${childName}".`, filePath);
+            continue;
+          }
+          const childPath = normalizePath(child.webkitRelativePath || child.name);
+          if (stack.some(path => path.toLowerCase() === childPath.toLowerCase())) {
+            log("warning", `Importación circular detectada: "${childName}". Se interrumpió esa rama.`, filePath);
+            continue;
+          }
+          const activeCategory = inheritedCategory || categoryStack[0] || null;
+          child.text().then(childText => {
+            // La carga asíncrona se resuelve en la fase de importación posterior.
+          });
+          parsedEvents.push({ type: "import", file: child, path: childPath, inheritedCategory: activeCategory, stack });
+          continue;
+        }
+
+        const eventMatch = line.match(/^\[([^\]]+)\]\s*\[([^\]]*)\]\s*$/);
+        if (eventMatch) {
+          const dateRange = parseEventDateRange(eventMatch[1]);
+          if (dateRange.error) {
+            const eventName = eventMatch[2].trim() || "(sin nombre)";
+            log("warning", `Evento "${eventName}" omitido en línea ${i + 1}: ${dateRange.error}`, filePath);
+            continue;
+          }
+          const category = inheritedCategory || categoryStack[0] || null;
+          parsedEvents.push({
+            type: "event",
+            source: filePath,
+            line: i + 1,
+            name: eventMatch[2].trim(),
+            category,
+            ...dateRange
+          });
+          continue;
+        }
+
+        log("warning", `Sintaxis no reconocida en línea ${i + 1}: ${line}`, filePath);
+      }
+
+      if (categoryStack.length) {
+        log("warning", `Hay ${categoryStack.length} categoría(s) sin cerrar.`, filePath);
+      }
+      return parsedEvents;
+    }
+
+    async function expandImports(items, visitedStack = []) {
+      const result = [];
+      for (const item of items) {
+        if (item.type === "event") {
+          result.push(item);
+          continue;
+        }
+        const path = normalizePath(item.path);
+        if (visitedStack.some(p => p.toLowerCase() === path.toLowerCase())) {
+          log("warning", `Importación circular detectada en "${path}".`);
+          continue;
+        }
+        const content = await item.file.text();
+        const childItems = parseEventFile(content, path, item.inheritedCategory, [...visitedStack, path]);
+        result.push(...await expandImports(childItems, [...visitedStack, path]));
+      }
+      return result;
+    }
+
+    function expandEventToOccurrences(event, periodStart, periodEnd) {
+      const occurrences = [];
+      const startYear = periodStart.getUTCFullYear();
+      const endYear = periodEnd.getUTCFullYear();
+
+      if (!event.recurring) {
+        const start = new Date(Date.UTC(event.start.year, event.start.month - 1, event.start.day));
+        const end = new Date(Date.UTC(event.end.year, event.end.month - 1, event.end.day));
+        if (end < periodStart || start > periodEnd) return occurrences;
+        occurrences.push({
+          ...event,
+          occurrenceStart: start,
+          occurrenceEnd: end,
+          startKey: dateKey(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate()),
+          endKey: dateKey(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate())
+        });
+        return occurrences;
+      }
+
+      for (let year = startYear - 1; year <= endYear + 1; year++) {
+        if (year >= startYear && year <= endYear &&
+            event.start.month === 2 && event.start.day === 29 && !isLeapYear(year)) {
+          log("warning", `El evento "${event.name}" del 29/02 no se genera en ${year}: el año no es bisiesto.`, event.source);
+          continue;
+        }
+        if (year >= startYear && year <= endYear &&
+            event.end.month === 2 && event.end.day === 29 && !isLeapYear(year)) {
+          log("warning", `El evento "${event.name}" finaliza el 29/02, pero ${year} no es bisiesto.`, event.source);
+          continue;
+        }
+        if ((event.start.month === 2 && event.start.day === 29 && !isLeapYear(year)) ||
+            (event.end.month === 2 && event.end.day === 29 && !isLeapYear(year))) {
+          continue;
+        }
+
+        const start = new Date(Date.UTC(year, event.start.month - 1, event.start.day));
+        const endYearForRange = event.crossesYear ? year + 1 : year;
+        const end = new Date(Date.UTC(endYearForRange, event.end.month - 1, event.end.day));
+        if (end < periodStart || start > periodEnd) continue;
+        occurrences.push({
+          ...event,
+          occurrenceStart: start,
+          occurrenceEnd: end,
+          startKey: dateKey(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate()),
+          endKey: dateKey(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate())
+        });
+      }
+      return occurrences;
+    }
+
+    function formatDate(date) {
+      return `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`;
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function renderCalendar(period, occurrences) {
+      const days = new Map();
+      const start = new Date(period.startDate);
+      const end = new Date(period.endDate);
+
+      // Se generan hasta 6 días más allá del final del período. Solo se usan
+      // como días "fuera del mes" para completar la última semana del último mes.
+      const extendedEnd = new Date(end);
+      extendedEnd.setUTCDate(extendedEnd.getUTCDate() + 6);
+
+      for (let cursor = new Date(start); cursor <= extendedEnd; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+        const key = dateKey(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, cursor.getUTCDate());
+        days.set(key, {
+          date: new Date(cursor),
+          events: []
+        });
+      }
+
+      for (const event of occurrences) {
+        const startKey = event.startKey;
+        const endKey = event.endKey;
+        if (days.has(startKey)) days.get(startKey).events.push({ ...event, endpoint: "start" });
+        if (endKey !== startKey && days.has(endKey)) days.get(endKey).events.push({ ...event, endpoint: "end" });
+      }
+
+      const months = new Map();
+      for (const [key, day] of days) {
+        if (day.date > end) continue; // Días posteriores al período: solo para completar semanas.
+        const monthKey = `${day.date.getUTCFullYear()}-${String(day.date.getUTCMonth() + 1).padStart(2, "0")}`;
+        if (!months.has(monthKey)) months.set(monthKey, []);
+        months.get(monthKey).push({ key, ...day });
+      }
+
+      function renderDay(day, outside = "") {
+        const date = day.date;
+        const iso = day.key;
+        const outsideClass = outside ? " cb-day-outside" : "";
+        const outsideAttr = outside ? ` data-outside="${outside}"` : "";
+        let markup = `<article class="cb-day${outsideClass}" data-date="${iso}" data-day="${date.getUTCDate()}" data-weekday="${isoWeekday(date)}" data-month="${date.getUTCMonth() + 1}" data-year="${date.getUTCFullYear()}"${outsideAttr}>`;
+        markup += `<time class="cb-date" datetime="${iso}">${date.getUTCDate()}</time>`;
+        markup += `<div class="cb-day-events">`;
+        for (const event of day.events) {
+          const category = event.category || "General";
+          const endpointLabel = event.endpoint === "start" && event.isRange ? "Inicio" :
+            event.endpoint === "end" && event.isRange ? "Fin" : "Evento";
+          markup += `<div class="cb-event" data-category="${escapeHTML(category)}" data-endpoint="${event.endpoint}" data-start-date="${event.startKey}" data-end-date="${event.endKey}" data-recurring="${event.recurring ? "true" : "false"}">`;
+          markup += `<span class="cb-event-name">${escapeHTML(event.name)}</span>`;
+          if (event.isRange) markup += `<span class="cb-event-endpoint">${endpointLabel}</span>`;
+          markup += `</div>`;
+        }
+        markup += `</div></article>`;
+        return markup;
+      }
+
+      let html = `<div class="cb-calendar" data-calendar-builder="1">`;
+      for (const [monthKey, monthDays] of months) {
+        const first = monthDays[0].date;
+        const last = monthDays[monthDays.length - 1].date;
+        html += `<section class="cb-month" data-month="${monthKey}" aria-label="${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}">`;
+        html += `<h2 class="cb-month-title">${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}</h2>`;
+        html += `<div class="cb-weekdays">`;
+        html += WEEKDAYS.map((name, index) => `<span class="cb-weekday" data-weekday="${index + 1}">${name}</span>`).join(" ");
+        html += `</div>`;
+        html += `<div class="cb-days">`;
+        for (const day of monthDays) html += renderDay(day);
+
+        // Si el mes se muestra completo, se agregan los primeros días del mes
+        // siguiente hasta terminar la semana (domingo). Son duplicados exactos
+        // de esos días, con sus eventos, marcados con cb-day-outside y
+        // data-outside="next" para que el CSS los distinga o los oculte.
+        const following = new Date(last);
+        following.setUTCDate(following.getUTCDate() + 1);
+        const monthIsComplete = following.getUTCMonth() !== last.getUTCMonth();
+        if (monthIsComplete) {
+          for (let cursor = following; isoWeekday(cursor) !== 1; cursor = new Date(cursor.getTime() + 86400000)) {
+            const key = dateKey(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, cursor.getUTCDate());
+            if (!days.has(key)) break;
+            html += renderDay({ key, ...days.get(key) }, "next");
+          }
+        }
+        html += `</div></section>`;
+      }
+      html += `</div>`;
+      state.calendarHTML = html;
+      prepareMonthPages();
+    }
+
+    function updatePagination() {
+      const total = state.monthPages.length;
+      const hasPages = total > 0;
+      pagination.hidden = !hasPages;
+      pageNumberInput.min = "1";
+      pageNumberInput.max = String(Math.max(total, 1));
+      pageNumberInput.value = String(state.currentPage);
+      pageTotal.textContent = `/ ${total}`;
+      previousPageButton.disabled = !hasPages || state.currentPage <= 1;
+      nextPageButton.disabled = !hasPages || state.currentPage >= total;
+    }
+
+    function goToPage(page) {
+      const total = state.monthPages.length;
+      if (!total) return;
+      const requested = Number(page);
+      if (!Number.isFinite(requested)) {
+        pageNumberInput.value = String(state.currentPage);
+        return;
+      }
+      state.currentPage = Math.min(total, Math.max(1, Math.trunc(requested)));
+      updatePagination();
+      renderCalendarFrame();
+    }
+
+    function buildCalendarDocument(monthMarkup) {
+      const safeCSS = state.cssText.replace(/<\/style/gi, "<\\/style");
+      return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vista previa del calendario</title>
+<style>${safeCSS}</style>
+</head>
+<body><div class="cb-calendar" data-calendar-builder="1">${monthMarkup}</div></body>
+</html>`;
+    }
+
+    function fitPreviewToAvailableSpace() {
+      if (!previewFrame || !output.isConnected) return;
+
+      // La vista previa ocupa todo el ancho disponible.
+      // El alto conserva la proporción de una hoja A4 horizontal.
+      const availableWidth = output.clientWidth;
+      const pageHeight = availableWidth * (210 / 297);
+
+      previewFrame.style.width = "100%";
+      previewFrame.style.height = `${Math.floor(pageHeight)}px`;
+    }
+
+    function renderCalendarFrame() {
+      if (!state.monthPages.length) return;
+      output.innerHTML = "";
+      previewFrame = document.createElement("iframe");
+      previewFrame.title = `Vista previa del calendario, página ${state.currentPage} de ${state.monthPages.length}`;
+      previewFrame.setAttribute("aria-label", previewFrame.title);
+      previewFrame.style.display = "block";
+      previewFrame.style.border = "0";
+      previewFrame.style.background = "white";
+
+      const documentHTML = buildCalendarDocument(state.monthPages[state.currentPage - 1]);
+      output.appendChild(previewFrame);
+      previewFrame.srcdoc = documentHTML;
+      previewFrame.addEventListener("load", fitPreviewToAvailableSpace, { once: true });
+      fitPreviewToAvailableSpace();
+    }
+
+    function prepareMonthPages() {
+      const parsed = new DOMParser().parseFromString(state.calendarHTML, "text/html");
+      state.monthPages = [...parsed.querySelectorAll(".cb-month")].map(month => month.outerHTML);
+      state.currentPage = 1;
+      updatePagination();
+      renderCalendarFrame();
+    }
+
+    function printAllPages() {
+      if (!state.monthPages.length) return;
+
+      const printFrame = document.createElement("iframe");
+      printFrame.setAttribute("aria-hidden", "true");
+      printFrame.style.position = "fixed";
+      printFrame.style.width = "0";
+      printFrame.style.height = "0";
+      printFrame.style.border = "0";
+      printFrame.style.right = "0";
+      printFrame.style.bottom = "0";
+      document.body.appendChild(printFrame);
+
+      printFrame.onload = () => {
+        const cleanup = () => printFrame.remove();
+        printFrame.contentWindow.addEventListener("afterprint", cleanup, { once: true });
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+        window.setTimeout(cleanup, 60000);
+      };
+      printFrame.srcdoc = buildCalendarDocument(state.monthPages.join(""));
+    }
+
+    function resetRunState() {
+      state.period = null;
+      state.events = [];
+      state.log = [];
+      state.generated = false;
+      output.innerHTML = "";
+      previewFrame = null;
+      state.calendarHTML = "";
+      state.monthPages = [];
+      state.currentPage = 1;
+      pagination.hidden = true;
+      pageNumberInput.value = "1";
+      pageTotal.textContent = "/ 1";
+      previousPageButton.disabled = true;
+      nextPageButton.disabled = true;
+      warningNotice.hidden = true;
+      warningNotice.textContent = "";
+      printButton.disabled = true;
+      logContent.textContent = "El registro aparecerá aquí cuando se ejecute el generador.";
+      selectTab("preview");
+    }
+
+    async function generate() {
+      resetRunState();
+      if (!state.mainFile) {
+        setStatus("No se seleccionó Instrucciones.ini.", "error");
+        return;
+      }
+
+      try {
+        const mainPath = normalizePath(state.mainFile.webkitRelativePath || state.mainFile.name);
+        const mainText = await state.mainFile.text();
+        const config = parseMainConfig(mainText, mainPath);
+        if (config.error) {
+          log("error", config.error, mainPath);
+          setStatus(`No se pudo generar el calendario: ${config.error}`, "error");
+          renderLog();
+          return;
+        }
+
+        state.period = config.period;
+        let eventItems = parseEventFile(
+          config.eventLines.map(item => item.line).join("\n"),
+          mainPath,
+          null,
+          [mainPath]
+        );
+        // Los feriados se incorporan como eventos ordinarios, por ejemplo,
+        // dentro de la categoría [Feriados]{ ... } en la sección [Eventos].
+        eventItems = await expandImports(eventItems, [mainPath]);
+        const allEvents = eventItems;
+
+        // Las categorías que solo difieren en mayúsculas/minúsculas comparten
+        // una única identidad; se conserva la primera escritura encontrada.
+        const categoryNames = new Map();
+        for (const event of allEvents) {
+          if (!event.category) continue;
+          const normalized = event.category.toLocaleLowerCase("es");
+          if (!categoryNames.has(normalized)) categoryNames.set(normalized, event.category);
+          event.category = categoryNames.get(normalized);
+        }
+
+        const occurrences = [];
+        for (const event of allEvents) {
+          occurrences.push(...expandEventToOccurrences(event, state.period.startDate, state.period.endDate));
+        }
+
+        // Apariciones de los 6 días posteriores al período: solo sirven para
+        // completar la última semana del último mes. No se cuentan ni se registran.
+        const logSize = state.log.length;
+        const trailingEnd = new Date(state.period.endDate);
+        trailingEnd.setUTCDate(trailingEnd.getUTCDate() + 6);
+        const renderOccurrences = [];
+        for (const event of allEvents) {
+          renderOccurrences.push(...expandEventToOccurrences(event, state.period.startDate, trailingEnd));
+        }
+        state.log.length = logSize;
+
+        state.events = occurrences;
+        renderCalendar(state.period, renderOccurrences);
+        state.generated = true;
+        log("info", `Generación completada. Eventos procesados: ${allEvents.length}. Apariciones dentro del período: ${occurrences.length}.`);
+        log("info", `Período: ${formatDate(state.period.startDate)} - ${formatDate(state.period.endDate)}.`);
+        renderLog();
+        printButton.disabled = false;
+        const warnings = state.log.filter(entry => entry.includes(" | WARNING | "));
+        if (warnings.length === 1) {
+          const warningMessage = warnings[0].split(" | WARNING | ").slice(1).join(" | ");
+          warningNotice.textContent = `Warning: ${warningMessage}`;
+          warningNotice.hidden = false;
+        } else if (warnings.length >= 2) {
+          warningNotice.textContent = `Se generaron ${warnings.length} warnings. Consultá la pestaña «Log» para más información.`;
+          warningNotice.hidden = false;
+        }
+        setStatus(`Calendario generado. Se procesaron ${allEvents.length} eventos y ${occurrences.length} apariciones dentro del período.`, "success");
+      } catch (error) {
+        log("error", error?.message || String(error));
+        setStatus(`Error inesperado durante la generación: ${error?.message || error}`, "error");
+        renderLog();
+      }
+    }
+
+    function renderLog() {
+      const content = [
+        "CALENDAR BUILDER - REGISTRO DE EJECUCIÓN",
+        `Generado: ${new Date().toLocaleString("es-AR")}`,
+        "==========================================",
+        ...state.log
+      ].join("\n");
+      logContent.textContent = content;
+    }
+
+    function selectTab(tab) {
+      const showPreview = tab === "preview";
+      previewPanel.hidden = !showPreview;
+      logPanel.hidden = showPreview;
+      previewTab.setAttribute("aria-selected", String(showPreview));
+      logTab.setAttribute("aria-selected", String(!showPreview));
+    }
+
+    function updateProjectStatus(message = "") {
+      const fileCount = state.files.size;
+      const mainName = state.mainFile
+        ? normalizePath(state.mainFile.webkitRelativePath || state.mainFile.name)
+        : null;
+
+      if (state.mainFile) {
+        selectedProject.textContent =
+          `Archivo principal: ${mainName}. Archivos INI disponibles: ${fileCount}. ${message}`.trim();
+        generateButton.disabled = false;
+      } else {
+        selectedProject.textContent =
+          message || `Archivos INI cargados: ${fileCount}. Seleccioná también Instrucciones.ini.`;
+        generateButton.disabled = true;
+      }
+    }
+
+    function normalizedFileName(name) {
+      return String(name || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function isMainInstructionsFile(file) {
+      return normalizedFileName(file.name) === "instrucciones.ini";
+    }
+
+    function addIniFiles(fileList) {
+      const incoming = [...(fileList || [])];
+      if (!incoming.length) return;
+
+      const validFiles = incoming.filter(file => file.name.toLowerCase().endsWith(".ini"));
+      const ignoredCount = incoming.length - validFiles.length;
+
+      if (!validFiles.length) {
+        setStatus("No se encontraron archivos .ini en la selección.", "warning");
+        return;
+      }
+
+      for (const file of validFiles) {
+        let filePath = normalizePath(file.webkitRelativePath || file.name);
+        const existing = state.files.get(filePath);
+
+        if (existing &&
+            existing.name === file.name &&
+            existing.size === file.size &&
+            existing.lastModified === file.lastModified) {
+          continue; // Evita agregar dos veces el mismo archivo.
+        }
+
+        if (existing) {
+          let suffix = 2;
+          let uniquePath = `_seleccionados/${suffix}/${file.name}`;
+          while (state.files.has(uniquePath)) {
+            suffix++;
+            uniquePath = `_seleccionados/${suffix}/${file.name}`;
+          }
+          filePath = uniquePath;
+        }
+
+        state.files.set(filePath, file);
+      }
+
+      const mainCandidates = [...state.files.values()].filter(isMainInstructionsFile);
+      resetRunState();
+
+      if (mainCandidates.length === 1) {
+        state.mainFile = mainCandidates[0];
+        const note = ignoredCount
+          ? ` Se ignoraron ${ignoredCount} archivo(s) que no eran .ini.`
+          : "";
+        setStatus(`Archivos INI cargados. Ya podés generar el calendario.${note}`, "success");
+        updateProjectStatus();
+      } else if (mainCandidates.length > 1) {
+        state.mainFile = null;
+        setStatus("Se encontraron varios archivos llamados Instrucciones.ini. Limpiá la selección y cargá un único archivo principal.", "error");
+        updateProjectStatus("Hay más de un archivo principal.");
+      } else {
+        state.mainFile = null;
+        const note = ignoredCount
+          ? ` Se ignoraron ${ignoredCount} archivo(s) que no eran .ini.`
+          : "";
+        setStatus(`Se agregaron archivos INI, pero todavía falta Instrucciones.ini.${note}`, "warning");
+        updateProjectStatus();
+      }
+    }
+
+    function clearIniFiles() {
+      state.files.clear();
+      state.mainFile = null;
+      iniFilesInput.value = "";
+      resetRunState();
+      setStatus("Se limpiaron los archivos INI seleccionados.", "info");
+      updateProjectStatus();
+    }
+
+    iniFilesInput.addEventListener("change", () => {
+      addIniFiles(iniFilesInput.files);
+      // Permite volver a elegir el mismo archivo en una selección posterior.
+      iniFilesInput.value = "";
+    });
+
+    clearIniFilesButton.addEventListener("click", clearIniFiles);
+
+    iniDropzone.addEventListener("dragover", event => {
+      event.preventDefault();
+      iniDropzone.classList.add("is-dragover");
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    });
+
+    iniDropzone.addEventListener("dragleave", event => {
+      if (!iniDropzone.contains(event.relatedTarget)) {
+        iniDropzone.classList.remove("is-dragover");
+      }
+    });
+
+    iniDropzone.addEventListener("drop", event => {
+      event.preventDefault();
+      iniDropzone.classList.remove("is-dragover");
+      addIniFiles(event.dataTransfer?.files);
+    });
+
+    cssFileInput.addEventListener("change", async () => {
+      const selected = cssFileInput.files?.[0];
+      if (!selected) {
+        state.cssText = "";
+        state.cssFileName = "";
+        selectedCSS.textContent = "No hay ningún archivo CSS seleccionado.";
+      } else if (!selected.name.toLowerCase().endsWith(".css")) {
+        cssFileInput.value = "";
+        state.cssText = "";
+        state.cssFileName = "";
+        selectedCSS.textContent = "El archivo de estilos debe tener extensión .css.";
+        setStatus("El archivo de estilos debe tener extensión .css.", "error");
+      } else {
+        try {
+          state.cssText = await selected.text();
+          state.cssFileName = selected.name;
+          selectedCSS.textContent = `Archivo CSS seleccionado: ${selected.name}`;
+          if (state.generated && state.calendarHTML) renderCalendarFrame();
+        } catch (error) {
+          state.cssText = "";
+          state.cssFileName = "";
+          selectedCSS.textContent = "No se pudo leer el archivo CSS seleccionado.";
+          setStatus("No se pudo leer el archivo CSS seleccionado.", "error");
+        }
+      }
+    });
+
+    generateButton.addEventListener("click", generate);
+    previewTab.addEventListener("click", () => selectTab("preview"));
+    logTab.addEventListener("click", () => selectTab("log"));
+    window.addEventListener("resize", fitPreviewToAvailableSpace);
+    previousPageButton.addEventListener("click", () => goToPage(state.currentPage - 1));
+    nextPageButton.addEventListener("click", () => goToPage(state.currentPage + 1));
+    pageNumberInput.addEventListener("change", () => goToPage(pageNumberInput.value));
+    pageNumberInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        goToPage(pageNumberInput.value);
+        pageNumberInput.blur();
+      }
+    });
+    printButton.addEventListener("click", printAllPages);
+  })();
+  </script>
+</body>
+</html>
