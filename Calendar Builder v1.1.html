@@ -714,7 +714,7 @@
         const first = monthDays[0].date;
         const last = monthDays[monthDays.length - 1].date;
         html += `<section class="cb-month" data-month="${monthKey}" aria-label="${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}">`;
-        html += `<h2 class="cb-month-title">${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}</h2>`;
+        html += `<h2 class="cb-month-title" data-year="${first.getUTCFullYear()}">${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}</h2>`;
         html += `<div class="cb-weekdays">`;
         html += WEEKDAYS.map((name, index) => `<span class="cb-weekday" data-weekday="${index + 1}">${name}</span>`).join(" ");
         html += `</div>`;

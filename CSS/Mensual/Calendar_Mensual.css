@@ -1,0 +1,494 @@
+/* ============================================================================
+   CALENDAR BUILDER — CALENDARIO MENSUAL
+   ============================================================================ */
+
+
+/* ============================================================================
+   01. PALETA DE COLORES
+   ============================================================================ */
+
+:root {
+  --color-primary: #3b6478;
+  --color-primary-light: #e8f0f3;
+
+  --color-text: #4f5960;
+  --color-text-muted: #78838a;
+  --color-text-event: #4c555b;
+
+  --color-page: #eeeeee;
+  --color-calendar: #ffffff;
+  --color-day: #ffffff;
+  --color-event: #f1f4f5;
+
+  --color-border: #c7cfd3;
+  --color-border-light: #dce1e4;
+  --color-event-border: #8299a4;
+
+  --font-family: Arial, Helvetica, sans-serif;
+}
+
+
+/* ============================================================================
+   02. CONFIGURACIÓN GENERAL
+   ============================================================================ */
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+
+/* ============================================================================
+   03. CONTENEDOR GENERAL
+   ============================================================================ */
+
+.cb-calendar {
+  width: 100%;
+  margin: 0 auto;
+}
+
+
+/* ============================================================================
+   04. HOJA MENSUAL
+   ============================================================================ */
+
+.cb-month {
+  width: 100%;
+  margin: 0 auto 2rem;
+  padding: 0;
+  background: var(--color-calendar);
+  color: var(--color-text);
+  break-after: page;
+  page-break-after: always;
+}
+
+.cb-month:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+
+/* ============================================================================
+   05. TÍTULO DEL MES
+   ============================================================================ */
+
+.cb-month-title {
+  margin: 0 0 0.35rem;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+
+/* ============================================================================
+   06. CUADRÍCULA MENSUAL
+   ============================================================================ */
+
+.cb-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+.cb-weekday {
+  padding: 0.3rem 0.35rem;
+  background: var(--color-primary-light);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.cb-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  width: 100%;
+  min-height: 68vh;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+
+/* ============================================================================
+   07. CELDAS DE LOS DÍAS
+   ============================================================================ */
+
+.cb-day {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.35rem;
+  overflow: hidden;
+  background: var(--color-day);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cb-days > .cb-day:first-child[data-weekday="2"] { grid-column-start: 2; }
+.cb-days > .cb-day:first-child[data-weekday="3"] { grid-column-start: 3; }
+.cb-days > .cb-day:first-child[data-weekday="4"] { grid-column-start: 4; }
+.cb-days > .cb-day:first-child[data-weekday="5"] { grid-column-start: 5; }
+.cb-days > .cb-day:first-child[data-weekday="6"] { grid-column-start: 6; }
+.cb-days > .cb-day:first-child[data-weekday="7"] { grid-column-start: 7; }
+
+.cb-days:is(
+  :has(> .cb-day:first-child[data-weekday="2"]),
+  :has(> .cb-day:first-child[data-weekday="3"]),
+  :has(> .cb-day:first-child[data-weekday="4"]),
+  :has(> .cb-day:first-child[data-weekday="5"]),
+  :has(> .cb-day:first-child[data-weekday="6"]),
+  :has(> .cb-day:first-child[data-weekday="7"])
+)::before {
+  content: "";
+  grid-row: 1;
+  background: var(--color-day);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cb-days:has(> .cb-day:first-child[data-weekday="2"])::before { grid-column: 1 / 2; }
+.cb-days:has(> .cb-day:first-child[data-weekday="3"])::before { grid-column: 1 / 3; }
+.cb-days:has(> .cb-day:first-child[data-weekday="4"])::before { grid-column: 1 / 4; }
+.cb-days:has(> .cb-day:first-child[data-weekday="5"])::before { grid-column: 1 / 5; }
+.cb-days:has(> .cb-day:first-child[data-weekday="6"])::before { grid-column: 1 / 6; }
+.cb-days:has(> .cb-day:first-child[data-weekday="7"])::before { grid-column: 1 / 7; }
+
+.cb-day-outside > * {
+  opacity: 0.4;
+}
+
+
+/* ============================================================================
+   08. FECHA DEL DÍA
+   ============================================================================ */
+
+.cb-date {
+  display: block;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+
+/* ============================================================================
+   09. LISTA DE EVENTOS DEL DÍA
+   ============================================================================ */
+
+.cb-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.3rem;
+}
+
+
+/* ============================================================================
+   10. EVENTOS
+   ============================================================================ */
+
+.cb-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.2rem 0.3rem;
+  border-left: 3px solid var(--color-event-border);
+  background: var(--color-event);
+  color: var(--color-text-event);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cb-event-name {
+  min-width: 0;
+}
+
+.cb-event-endpoint {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+}
+
+
+/* ============================================================================
+   11. PRESENTACIÓN EN PANTALLA
+   ============================================================================ */
+
+@media screen {
+  body {
+    margin: 0;
+    padding: 1.25rem;
+    background: var(--color-page);
+  }
+
+  .cb-app {
+    max-width: 1100px;
+  }
+
+  #cb-preview-panel {
+    overflow-x: auto;
+  }
+
+  .cb-calendar {
+    max-width: 1100px;
+  }
+
+  .cb-month {
+    min-height: 700px;
+    padding: 1rem;
+    box-shadow: 0 1px 5px #0002;
+  }
+
+  .cb-days {
+    min-height: 600px;
+  }
+}
+
+
+/* ============================================================================
+   12. CONFIGURACIÓN DE PÁGINA
+   ============================================================================ */
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+
+/* ============================================================================
+   13. IMPRESIÓN / GUARDAR COMO PDF
+   ============================================================================ */
+
+@media print {
+  html,
+  body {
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--color-calendar) !important;
+    color: var(--color-text) !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .cb-app,
+  #cb-preview-panel,
+  #cb-calendar-output,
+  .cb-calendar {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .cb-month {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 190mm;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .cb-month:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .cb-month-title {
+    flex: 0 0 auto;
+    margin: 0 0 3mm;
+    font-size: 19pt;
+    line-height: 1.2;
+  }
+
+  .cb-weekdays {
+    flex: 0 0 auto;
+    border-top: 0.25mm solid var(--color-border);
+    border-left: 0.25mm solid var(--color-border);
+  }
+
+  .cb-weekday {
+    padding: 1mm 1.5mm;
+    border-right: 0.25mm solid var(--color-border);
+    font-size: 9pt;
+  }
+
+  .cb-days {
+    flex: 1 1 auto;
+    min-height: 0 !important;
+    height: auto;
+    grid-auto-rows: minmax(0, 1fr);
+    border-top: 0.25mm solid var(--color-border);
+    border-left: 0.25mm solid var(--color-border);
+  }
+
+  .cb-day {
+    padding: 2mm;
+    border-right: 0.25mm solid var(--color-border);
+    border-bottom: 0.25mm solid var(--color-border);
+    overflow: hidden;
+  }
+
+  .cb-days:is(
+    :has(> .cb-day:first-child[data-weekday="2"]),
+    :has(> .cb-day:first-child[data-weekday="3"]),
+    :has(> .cb-day:first-child[data-weekday="4"]),
+    :has(> .cb-day:first-child[data-weekday="5"]),
+    :has(> .cb-day:first-child[data-weekday="6"]),
+    :has(> .cb-day:first-child[data-weekday="7"])
+  )::before {
+    border-right: 0.25mm solid var(--color-border);
+    border-bottom: 0.25mm solid var(--color-border);
+  }
+
+  .cb-date {
+    font-size: 12pt;
+  }
+
+  .cb-day-events {
+    gap: 1mm;
+    margin-top: 1.5mm;
+  }
+
+  .cb-event {
+    padding: 1mm 1.5mm;
+    border-left-width: 0.8mm;
+    font-size: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cb-event-endpoint {
+    font-size: 7pt;
+  }
+}
+
+
+/* ============================================================================
+   CALENDARIO MENSUAL — PERSONALIZACIÓN DE USO REAL
+   ============================================================================ */
+
+:root {
+  --color-birthday-text: #9f3038;
+  --color-birthday-bg: #fff0f1;
+  --color-birthday-border: #d94b55;
+
+  --color-holiday-text: #245b85;
+  --color-holiday-bg: #eaf3fb;
+  --color-holiday-border: #4d8fc2;
+}
+
+.cb-month-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.cb-month-title::before,
+.cb-month-title::after {
+  font-size: 1.55rem;
+  text-transform: uppercase;
+}
+
+.cb-month-title::after {
+  content: attr(data-year);
+}
+
+.cb-month[data-month$="-01"] .cb-month-title::before { content: "ENERO 1"; }
+.cb-month[data-month$="-02"] .cb-month-title::before { content: "FEBRERO 2"; }
+.cb-month[data-month$="-03"] .cb-month-title::before { content: "MARZO 3"; }
+.cb-month[data-month$="-04"] .cb-month-title::before { content: "ABRIL 4"; }
+.cb-month[data-month$="-05"] .cb-month-title::before { content: "MAYO 5"; }
+.cb-month[data-month$="-06"] .cb-month-title::before { content: "JUNIO 6"; }
+.cb-month[data-month$="-07"] .cb-month-title::before { content: "JULIO 7"; }
+.cb-month[data-month$="-08"] .cb-month-title::before { content: "AGOSTO 8"; }
+.cb-month[data-month$="-09"] .cb-month-title::before { content: "SEPTIEMBRE 9"; }
+.cb-month[data-month$="-10"] .cb-month-title::before { content: "OCTUBRE 10"; }
+.cb-month[data-month$="-11"] .cb-month-title::before { content: "NOVIEMBRE 11"; }
+.cb-month[data-month$="-12"] .cb-month-title::before { content: "DICIEMBRE 12"; }
+
+.cb-event[data-category="Cumpleaños"] {
+  border-left-color: var(--color-birthday-border);
+  background: var(--color-birthday-bg);
+  color: var(--color-birthday-text);
+}
+
+.cb-event[data-category="Cumpleaños"] .cb-event-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.cb-event[data-category="Cumpleaños"] .cb-event-name::before {
+  content: "";
+  display: inline-block;
+
+  flex: 0 0 0.9em;
+  width: 0.9em;
+  height: 1.2em;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 1C6.2 1 2 5.6 2 11.2c0 6.2 5.1 11.2 10 15.2 4.9-4 10-9 10-15.2C22 5.6 17.8 1 12 1Z' fill='%23e53945' stroke='%23a91e2a' stroke-width='1.2'/%3E%3Cpath d='M12 26.4 10.5 30h3L12 26.4Z' fill='%23a91e2a'/%3E%3Cpath d='M7 6.5c-1.3 1.2-2 2.8-2 4.5' fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='1.6' opacity='.8'/%3E%3C/svg%3E");
+}
+
+.cb-event[data-category="Feriados"] {
+  border-left-color: var(--color-holiday-border);
+  background: var(--color-holiday-bg);
+  color: var(--color-holiday-text);
+}
+
+.cb-event[data-category="Feriados"] .cb-event-name {
+  flex: 1 1 0%;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2ch), rgba(0, 0, 0, 0.4) 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2ch), rgba(0, 0, 0, 0.4) 100%);
+}
+
+.cb-event[data-category="Feriados"] .cb-event-endpoint {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media print {
+  .cb-month-title {
+    font-size: 0;
+  }
+
+  .cb-month-title::before,
+  .cb-month-title::after {
+    font-size: 19pt;
+  }
+
+  .cb-event[data-category="Feriados"] .cb-event-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+}
