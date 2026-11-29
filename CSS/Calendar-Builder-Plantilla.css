@@ -4,14 +4,42 @@ CALENDAR BUILDER — CSS DE EJEMPLO Y PLANTILLA
 ===============================================================================
 Basado en Calendar Builder.css y Calendar Builder - Especificaciones v0.10.md.
 
-Plantilla para el diseño mensual: siete columnas, seis filas, un mes por página
-A4 horizontal al imprimir. El CSS modifica la presentación, no procesa los INI.
+Plantilla para el diseño mensual: siete columnas, una fila por semana, un mes
+por página A4 horizontal al imprimir. El CSS modifica la presentación, no
+procesa los INI.
 
 Uso recomendado:
 1. Guardá una copia con el nombre de tu nuevo diseño.
 2. Cambiá primero los colores de la paleta de la sección 01.
 3. Ajustá tamaños, espacios y tipografía en las secciones correspondientes.
 4. Confirmá que las clases coincidan con el HTML que genera Calendar Builder.
+
+Estructura del HTML que genera Calendar Builder (el HTML solo aporta la
+información; todo lo visual lo decide este archivo):
+
+.cb-calendar
+  .cb-month                    data-month="2027-05"
+    .cb-month-title            data-year="2027"; el texto es "mayo 2027"
+    .cb-weekdays               nombres de los días, de lunes a domingo
+      .cb-weekday              data-weekday="1" (lunes) ... "7" (domingo)
+    .cb-days
+      .cb-day                  data-date, data-day, data-month, data-year y
+                               data-weekday (1 = lunes ... 7 = domingo)
+        .cb-date               número del día
+        .cb-day-events
+          .cb-event            data-category, data-endpoint, data-start-date,
+                               data-end-date, data-recurring
+            .cb-event-name
+            .cb-event-endpoint "Inicio" o "Fin" en eventos de varios días
+
+Días del mes siguiente: si el mes se muestra completo, al final de .cb-days se
+agregan los primeros días del mes siguiente hasta terminar la semana (domingo).
+Son duplicados exactos de esos días, con sus eventos, y llevan además la clase
+.cb-day-outside y data-outside="next". Este CSS puede atenuarlos, destacarlos
+u ocultarlos (display: none).
+
+Las celdas no incluyen relleno antes del día 1: este CSS lo ubica en la columna
+que le corresponde según su data-weekday (ver la sección 07).
 ===============================================================================
 */
 
@@ -109,7 +137,10 @@ Uso recomendado:
    05. TÍTULO DEL MES
    ============================================================================ */
 
-/* Encabezado con el nombre del mes y, si corresponde, el año. */
+/* Encabezado con el nombre del mes y el año (el texto es, por ejemplo,
+   "mayo 2027"). Para mostrar el año por separado, por ejemplo al otro extremo
+   del renglón, el título incluye el atributo data-year: se puede leer con
+   attr(data-year) en un ::after. */
 .cb-month-title {
   margin: 0 0 0.35rem;                 /* Espacio debajo del título */
   padding: 0;                           /* Sin relleno */
@@ -124,11 +155,33 @@ Uso recomendado:
    06. CUADRÍCULA MENSUAL
    ============================================================================ */
 
-/* Siete columnas por semana y seis filas para acomodar cualquier mes. */
+/* Nombres de los días de la semana, de lunes a domingo. Usa las mismas siete
+   columnas que la cuadrícula para que cada nombre quede sobre su columna. */
+.cb-weekdays {
+  display: grid;                        /* Usa CSS Grid */
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* Siete columnas */
+  border-top: 1px solid var(--color-border);  /* Línea superior */
+  border-left: 1px solid var(--color-border); /* Línea izquierda */
+}
+
+.cb-weekday {
+  padding: 0.3rem 0.35rem;              /* Espacio interior */
+  background: var(--color-primary-light); /* Fondo suave */
+  border-right: 1px solid var(--color-border); /* Divisor entre columnas */
+  color: var(--color-primary);          /* Color principal */
+  font-size: 0.75rem;                   /* Tamaño en pantalla */
+  font-weight: 700;                     /* Negrita */
+  letter-spacing: 0.04em;               /* Aire entre letras */
+  text-align: center;                   /* Nombre centrado */
+  text-transform: uppercase;            /* LUNES, MARTES, MIÉRCOLES... */
+}
+
+/* Siete columnas por semana. Las filas se crean solas: una por cada semana del
+   mes (4, 5 o 6), todas con la misma altura y repartiéndose el espacio. */
 .cb-days {
   display: grid;                        /* Usa CSS Grid */
   grid-template-columns: repeat(7, minmax(0, 1fr)); /* Siete columnas */
-  grid-template-rows: repeat(6, minmax(0, 1fr));    /* Seis filas */
+  grid-auto-rows: minmax(0, 1fr);                   /* Una fila por semana */
   width: 100%;                           /* Ancho completo */
   min-height: 68vh;                      /* Altura mínima en pantalla */
   border-top: 1px solid var(--color-border);  /* Línea superior */
@@ -140,7 +193,7 @@ Uso recomendado:
    07. CELDAS DE LOS DÍAS
    ============================================================================ */
 
-/* Cada celda representa un día o una posición de alineación del calendario. */
+/* Cada celda representa un día del calendario. */
 .cb-day {
   min-width: 0;                          /* Permite contraer la celda */
   min-height: 0;                         /* Permite contraer la fila */
@@ -149,6 +202,24 @@ Uso recomendado:
   background: var(--color-day);          /* Fondo de la celda */
   border-right: 1px solid var(--color-border);  /* Borde derecho */
   border-bottom: 1px solid var(--color-border); /* Borde inferior */
+}
+
+/* El primer día del mes se ubica en la columna que le corresponde según su día
+   de la semana (data-weekday: 1 = lunes ... 7 = domingo). Las celdas anteriores
+   quedan en blanco. El lunes ya cae en la primera columna. */
+.cb-days > .cb-day:first-child[data-weekday="2"] { grid-column-start: 2; }
+.cb-days > .cb-day:first-child[data-weekday="3"] { grid-column-start: 3; }
+.cb-days > .cb-day:first-child[data-weekday="4"] { grid-column-start: 4; }
+.cb-days > .cb-day:first-child[data-weekday="5"] { grid-column-start: 5; }
+.cb-days > .cb-day:first-child[data-weekday="6"] { grid-column-start: 6; }
+.cb-days > .cb-day:first-child[data-weekday="7"] { grid-column-start: 7; }
+
+/* Días del mes siguiente que completan la última semana: duplicados exactos
+   (con sus eventos) pero más transparentes. Las líneas de la cuadrícula se
+   mantienen, solo se atenúa el contenido. Para ocultarlos, usar
+   .cb-day-outside { display: none; } */
+.cb-day-outside > * {
+  opacity: 0.4;                          /* Contenido más transparente */
 }
 
 
@@ -302,7 +373,7 @@ Uso recomendado:
   /* Cada mes ocupa una página impresa. */
   .cb-month {
     display: flex;                          /* Organiza título y días */
-    flex-direction: column;                 /* Título arriba, cuadrícula abajo */
+    flex-direction: column;                 /* Título, días de la semana y cuadrícula */
     width: 100%;                            /* Ancho de página */
     height: 190mm;                          /* Altura disponible de la hoja */
     min-height: 0;                          /* Anula altura mínima de pantalla */
@@ -327,12 +398,25 @@ Uso recomendado:
     line-height: 1.2;
   }
 
+  /* Nombres de los días de la semana en papel. */
+  .cb-weekdays {
+    flex: 0 0 auto;                         /* Conserva su altura */
+    border-top: 0.25mm solid var(--color-border);  /* Borde superior fino */
+    border-left: 0.25mm solid var(--color-border); /* Borde izquierdo fino */
+  }
+
+  .cb-weekday {
+    padding: 1mm 1.5mm;                     /* Relleno impreso */
+    border-right: 0.25mm solid var(--color-border); /* Divisor fino */
+    font-size: 9pt;                         /* Tamaño impreso */
+  }
+
   /* La cuadrícula ocupa el espacio restante de la página. */
   .cb-days {
     flex: 1 1 auto;                         /* Se expande dentro de la hoja */
     min-height: 0 !important;               /* Anula mínimo de pantalla */
     height: auto;                            /* Altura flexible */
-    grid-template-rows: repeat(6, minmax(0, 1fr)); /* Seis filas iguales */
+    grid-auto-rows: minmax(0, 1fr);         /* Una fila por semana, todas iguales */
     border-top: 0.25mm solid var(--color-border);  /* Borde superior fino */
     border-left: 0.25mm solid var(--color-border); /* Borde izquierdo fino */
   }

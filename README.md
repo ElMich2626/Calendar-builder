@@ -97,11 +97,18 @@ Las líneas que comienzan con `#` son comentarios y no se procesan como eventos.
 
 La apariencia del calendario se controla mediante archivos CSS externos. Podés seleccionar una hoja de estilo disponible o crear una nueva.
 
-Las hojas de estilo se encuentran en la carpeta `CSS/`. Se podrán agregar nuevos diseños a medida que evolucione el proyecto.
+El HTML generado solo contiene la información (meses, días de la semana, días y eventos); todo lo visual lo define el CSS. Por eso, cambiando únicamente la hoja de estilo se obtiene otra presentación del mismo calendario.
+
+Las hojas de estilo se encuentran en la carpeta `CSS/`:
+
+- `Calendar-Builder-Plantilla.css`: plantilla comentada para crear tu propio diseño. Describe la estructura del HTML generado, con las clases y los atributos disponibles.
+- `Calendar_Mensual.css`: diseño mensual listo para usar, con un mes por página en A4 horizontal.
+
+Se podrán agregar nuevos diseños a medida que evolucione el proyecto.
 
 ## Ejemplo
 
-El repositorio incluye archivos INI de ejemplo. También se agregará un PDF que muestra el resultado generado a partir de esa configuración.
+El repositorio incluye archivos INI de ejemplo y `Calendar Builder DEMO.pdf`, un PDF que muestra el resultado generado a partir de esa configuración.
 
 ## Estado del proyecto
 
